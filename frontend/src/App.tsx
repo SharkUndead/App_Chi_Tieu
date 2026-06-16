@@ -117,7 +117,7 @@ export default function App() {
     if (!data) return [];
     const today = dayjs(data.snapshot.today);
     return [
-      todaySpent > data.snapshot.daily_allowance ? `Hôm nay đã chi vượt mức khuyến nghị ${vnd(todaySpent - data.snapshot.daily_allowance)}.` : "",
+      data.snapshot.daily_allowance < 0 ? `Hôm nay đã chi vượt mức ${vnd(Math.abs(data.snapshot.daily_allowance))}.` : "",
       data.snapshot.goal_at_risk ? "Kỳ chi tiêu đang có rủi ro vì ngân sách còn lại âm hoặc đã qua ngày kết thúc." : "",
     ].filter(Boolean);
   }, [data, todaySpent]);
@@ -142,7 +142,7 @@ export default function App() {
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
           <div>
             <h1 className="text-xl font-bold sm:text-2xl">Nhịp Chi Tiêu</h1>
-            <p className="text-sm text-foreground/60">Hôm nay được tiêu {vnd(snapshot.daily_allowance)}</p>
+            <p className="text-sm text-foreground/60">Hôm nay còn được tiêu {vnd(snapshot.daily_allowance)}</p>
           </div>
           <GhostButton onClick={() => setDark((value) => !value)} aria-label="Doi giao dien">
             {dark ? <Sun size={18} /> : <Moon size={18} />}
@@ -234,11 +234,13 @@ function DailyPopup({ snapshot, onClose }: { snapshot: any; onClose: () => void 
           </GhostButton>
         </div>
         <Metric label="Ngân sách còn lại" value={vnd(snapshot.remaining_budget)} />
+        <Metric label="Hạn mức trước khi chi" value={vnd(snapshot.recommended_today)} />
+        <Metric label="Đã chi hôm nay" value={vnd(snapshot.today_spent)} />
         <Metric label="Mức gốc trước dự trù" value={vnd(snapshot.base_daily_allowance)} />
         <Metric label="Giảm do dự trù" value={vnd(snapshot.planned_daily_reduction)} />
         <Metric label="Ngày còn lại trong kỳ" value={`${snapshot.remaining_days} ngày`} />
         <div className="mt-4 rounded-lg bg-primary p-4 text-white">
-          <p className="text-sm opacity-80">Bạn được tiêu hôm nay</p>
+          <p className="text-sm opacity-80">Bạn còn được tiêu hôm nay</p>
           <p className="text-3xl font-bold">{vnd(snapshot.daily_allowance)}</p>
         </div>
       </div>
@@ -252,7 +254,8 @@ function Dashboard({ snapshot, warnings }: { snapshot: any; warnings: string[] }
     ["Đã chi trong kỳ", vnd(snapshot.total_spent), ReceiptText],
     ["Tiền còn lại để chia", vnd(snapshot.remaining_budget), Target],
     ["Ngày còn lại", `${snapshot.remaining_days} ngày`, CalendarDays],
-    ["Được tiêu hôm nay", vnd(snapshot.daily_allowance), WalletCards],
+    ["Còn được tiêu hôm nay", vnd(snapshot.daily_allowance), WalletCards],
+    ["Đã chi hôm nay", vnd(snapshot.today_spent), ReceiptText],
     ["Giảm do dự trù", vnd(snapshot.planned_daily_reduction), Target],
   ];
   return (

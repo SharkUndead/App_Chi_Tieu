@@ -24,14 +24,14 @@ App không dùng mục tiêu tiết kiệm. Bạn nhập số tiền hiện có,
 ## Công thức
 
 ```text
-Tiền còn lại để chia =
-Tổng tiền hiện có - Chi tiêu đã ghi trong kỳ
+Tiền dùng để chia hôm nay =
+Tổng tiền hiện có - Chi tiêu trước hôm nay
 
 Ngày còn lại =
 Ngày kết thúc - Hôm nay + 1
 
 Mức chi gốc =
-Tiền còn lại để chia / Ngày còn lại
+Tiền dùng để chia hôm nay / Ngày còn lại
 ```
 
 Với dự trù chi tiêu:
@@ -41,8 +41,10 @@ Mức giảm dự trù =
 Khoản dự trù / Số ngày phân bổ
 
 Số tiền được tiêu hôm nay =
-Mức chi gốc - Mức giảm dự trù
+Mức chi gốc - Mức giảm dự trù - Số tiền đã chi hôm nay
 ```
+
+Chi tiêu trong hôm nay chỉ trừ vào hạn mức còn lại của hôm nay. Từ ngày mai, khoản đã chi hôm nay mới được tính vào phần chi tiêu trước hôm nay để chia lại cho các ngày còn lại.
 
 Kiểu phân bổ dự trù:
 

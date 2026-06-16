@@ -188,14 +188,23 @@ def calculate_snapshot(conn: sqlite3.Connection) -> dict[str, Any]:
     start_date = date.fromisoformat(goal["start_date"])
     target_date = date.fromisoformat(goal["target_date"])
 
-    total_spent = conn.execute(
+    spent_before_today = conn.execute(
         """
         select coalesce(sum(amount), 0)
         from expenses
-        where date >= ? and date <= ?
+        where date >= ? and date < ?
         """,
         (start_date.isoformat(), today.isoformat()),
     ).fetchone()[0]
+    today_spent = conn.execute(
+        """
+        select coalesce(sum(amount), 0)
+        from expenses
+        where date = ?
+        """,
+        (today.isoformat(),),
+    ).fetchone()[0]
+    total_spent = spent_before_today + today_spent
     future_scheduled = conn.execute(
         """
         select coalesce(sum(amount), 0)
@@ -217,10 +226,11 @@ def calculate_snapshot(conn: sqlite3.Connection) -> dict[str, Any]:
         )
     ]
 
-    remaining_budget = balance["current_balance"] - future_scheduled - total_spent
+    pacing_budget = balance["current_balance"] - future_scheduled - spent_before_today
+    remaining_budget = pacing_budget - today_spent
     remaining_days = max((target_date - today).days + 1, 1)
     total_period_days = max((target_date - start_date).days + 1, 1)
-    base_daily_allowance = remaining_budget // remaining_days
+    base_daily_allowance = pacing_budget // remaining_days
     planned_daily_reduction = 0
     active_planned_total = 0
     planned_projection_total = 0
@@ -241,7 +251,8 @@ def calculate_snapshot(conn: sqlite3.Connection) -> dict[str, Any]:
             planned_daily_reduction += item["amount"] // days
             active_planned_total += item["amount"]
 
-    daily_allowance = base_daily_allowance - planned_daily_reduction
+    recommended_today = base_daily_allowance - planned_daily_reduction
+    daily_allowance = recommended_today - today_spent
     forecast_balance = balance["current_balance"] - future_scheduled - total_spent
 
     return {
@@ -249,12 +260,15 @@ def calculate_snapshot(conn: sqlite3.Connection) -> dict[str, Any]:
         "balance": balance,
         "goal": goal,
         "total_spent": total_spent,
+        "spent_before_today": spent_before_today,
+        "today_spent": today_spent,
         "future_scheduled_total": future_scheduled,
         "remaining_budget": remaining_budget,
         "remaining_days": remaining_days,
         "total_period_days": total_period_days,
         "base_daily_allowance": base_daily_allowance,
         "planned_daily_reduction": planned_daily_reduction,
+        "recommended_today": recommended_today,
         "active_planned_total": active_planned_total,
         "planned_projection_total": planned_projection_total,
         "daily_allowance": daily_allowance,
